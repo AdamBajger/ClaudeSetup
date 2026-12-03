@@ -1,6 +1,6 @@
 #!/bin/sh
 # Container entrypoint (compose + k8s). Runs as `claude`. Idempotent.
-#  0. data bootstrap             6. seed skills, wire hooks
+#  0. data bootstrap, vendor state  6. seed skills, wire hooks
 #  1. SSH host key               8. YouTrack MCP, Slack tools, trust-guard
 #  2. authorized_keys            9. caddy ($CLAUDE_WEB_ENABLED)
 #  3. export tokens to SSH      10. autostart manager in tmux
@@ -72,6 +72,26 @@ if [ -n "${CLAUDE_CREDENTIALS_JSON:-}" ]; then
         log "credentials bootstrapped from \$CLAUDE_CREDENTIALS_JSON"
     fi
 fi
+
+# 0b. Vendor CLI state on PVC. Each $HOME-relative path in vendors/<name>/persist
+#     becomes symlink ~/<path> → ~/workspaces/.vendors/<name>/<path>. A real rootfs
+#     dir already there is merged in first (PVC files win), then replaced.
+for pf in /usr/local/share/vendors/*/persist; do
+    [ -f "$pf" ] || continue
+    v=$(basename "$(dirname "$pf")")
+    mkdir -p "$WORKDIR/.vendors/$v" && chmod 700 "$WORKDIR/.vendors/$v"
+    grep -v '^[[:space:]]*\(#\|$\)' "$pf" | while IFS= read -r p; do
+        src="$CLAUDE_HOME/$p"; dst="$WORKDIR/.vendors/$v/$p"
+        mkdir -p "$dst" "$(dirname "$src")"
+        [ -L "$src" ] && [ "$(readlink "$src")" = "$dst" ] && continue
+        if [ -d "$src" ] && [ ! -L "$src" ]; then
+            cp -an "$src/." "$dst/" && rm -rf "$src"
+        else
+            rm -f "$src"
+        fi
+        ln -s "$dst" "$src" && log "vendor $v: ~/$p → PVC"
+    done
+done
 
 # 1. SSH host key
 mkdir -p "$SSH_KEYDIR"

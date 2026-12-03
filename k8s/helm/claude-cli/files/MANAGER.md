@@ -85,7 +85,7 @@ app servers (`$SVDIR` = `~/workspaces/.sv`), password gate. Workers publish from
 
 ## Persistence across pod reinstall
 NFS PVC survives, rootfs ephemeral.
-- SURVIVE: `~/workspaces/` (bin/, `.workers.json`, `.sv/` app services, clones, notes, `.uv/` pythons+cache, caddy `.caddy/` certs), `~/.claude/` (creds+memory+transcripts+`.claude.json`), `~/.config/gh`, `~/.ssh`.
+- SURVIVE: `~/workspaces/` (bin/, `.workers.json`, `.sv/` app services, clones, notes, `.uv/` pythons+cache, caddy `.caddy/` certs, `.vendors/<name>/` vendor CLI logins — e.g. `agy`; entrypoint symlinks them into `~` per `vendors/<name>/persist`), `~/.claude/` (creds+memory+transcripts+`.claude.json`), `~/.config/gh`, `~/.ssh`.
 - DIE: tmux + claude procs (sessions die, RC URLs dead); host apps not under runit; `~/.bashrc`/`~/.tmux.conf`/PATH reset; `/dev/shm` default 64M (raise via pod spec for PyTorch).
 - Transcripts on PVC → resumable by id after reinstall/kill. Manager: `~/.claude/projects/<enc-cwd>/<id>.jsonl`; worker: `<dir>/.claudecfg/projects/…`.
 - Slack monitors: crons session-only → die on reinstall. Registry `.slack_monitors.json` survives; `_slack-cron-reminder.sh` startup hook reminds. Re-arm: `CronList`; per registered monitor missing its `[scheduled: <name>]` job → `CronCreate(cron, recurring=true)` from exact `prompt_file` (resets 7-day expiry). New monitors: skill `enable-slack-channel-monitoring`.

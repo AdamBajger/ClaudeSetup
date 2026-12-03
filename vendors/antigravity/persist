@@ -1,0 +1,4 @@
+# App data: OAuth token (antigravity-cli/antigravity-oauth-token), settings, conversations, logs.
+.gemini
+# File-based secret store (no system keyring in the pod).
+.config/antigravity
