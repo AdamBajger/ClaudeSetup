@@ -89,6 +89,17 @@ RUN curl -fsSL https://kilo.ai/cli/install | bash -s -- --no-modify-path && \
     ln -sf /home/claude/.kilo/bin/kilo /home/claude/.local/bin/kilo && \
     /home/claude/.local/bin/kilo --version
 
+# Vendor agent CLIs: one folder each, vendors/<name>/install.sh (contract in
+# vendors/README.md). State persisted by entrypoint step 0b from <name>/persist.
+# Update = rebuild with --build-arg VENDORS_CACHE_BUST=<new value> (refetches all).
+ARG VENDORS_CACHE_BUST=0
+COPY --chown=claude:claude vendors/ /usr/local/share/vendors/
+RUN set -e; for f in /usr/local/share/vendors/*/install.sh; do \
+        [ -f "$f" ] || continue; \
+        echo "== vendor: $(basename "$(dirname "$f")")"; \
+        bash "$f"; \
+    done
+
 # ---------------------------------------------------------------------------
 # 4. Config files + helpers (edited often → bottom)
 # ---------------------------------------------------------------------------

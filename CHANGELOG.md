@@ -5,6 +5,25 @@ steps an existing pod needs; the code itself always describes the current layout
 
 ## Unreleased (0.8.1)
 
+### Vendor CLIs in `vendors/<name>/`; Antigravity CLI added
+
+- New `vendors/` layout: one folder per third-party agent CLI with `install.sh` (build),
+  `persist` (state paths) and `README.md`. Dockerfile runs every `install.sh`
+  (`--build-arg VENDORS_CACHE_BUST=<value>` refreshes them); entrypoint step 0b symlinks
+  each `persist` path into `~/workspaces/.vendors/<name>/` on the PVC. New vendors need
+  no Dockerfile, entrypoint, chart or compose edits. Contract: `vendors/README.md`.
+- First vendor: Antigravity CLI (`agy`, Google, Gemini CLI successor) in `~/.local/bin`.
+  `~/.gemini` + `~/.config/antigravity` persisted → Google OAuth login survives restarts.
+  Login procedure + quirks: `vendors/antigravity/README.md`.
+- Kilo CLI unchanged (still inline + `kilo/*` subPath mounts).
+
+#### Migration notes
+
+- Pod that ran a hand-installed `agy` with state already symlinked elsewhere on the PVC:
+  move it to `~/workspaces/.vendors/antigravity/{.gemini,.config/antigravity}` before
+  the restart, else entrypoint links empty dirs and `agy` asks for login again. Remove
+  the hand-installed binary from `~/workspaces/bin/agy` (image copy in `~/.local/bin` wins on PATH).
+
 ### Image build + push via GitHub Actions
 
 - `.github/workflows/docker-publish.yml`: manual (`workflow_dispatch`) build of
